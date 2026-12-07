@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+:root {
+  --sf-primary: #2563EB;
+  --sf-light-blue: #EFF6FF;
+  --sf-bg: #F8FAFC;
+  --sf-text: #0F172A;
+  --sf-success: #16A34A;
+  --sf-warning: #F59E0B;
+  --sf-danger: #DC2626;
+}
+
+/* Modern Web Guidance: Native <dialog> scroll containment & backdrop */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Modern Web Guidance: Responsive Table with sticky header and container query */
+.sf-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.sf-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.sf-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+/* Modern Web Guidance: Popover toast styling with fallback */
+@supports not selector(:popover-open) {
+  [popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+[popover].sf-toast:is(:popover-open, .\:popover-open) {
+  display: flex;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
