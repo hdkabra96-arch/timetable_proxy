@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import os from 'node:os';
 import path from 'node:path';
 
 dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
@@ -40,5 +41,7 @@ export const config: AppConfig = {
   supabaseServiceRoleKey,
   localDbPath: process.env.LOCAL_DB_PATH
     ? path.resolve(process.cwd(), process.env.LOCAL_DB_PATH)
-    : path.resolve(process.cwd(), '../data/schoolflow.db'),
+    : process.env.VERCEL
+      ? path.join(os.tmpdir(), 'schoolflow.db')
+      : path.resolve(process.cwd(), '../data/schoolflow.db'),
 };

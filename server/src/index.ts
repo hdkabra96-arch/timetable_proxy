@@ -25,8 +25,34 @@ import { authenticate, requireActiveSubscription } from './middleware/auth.js';
 export function createApp() {
   const app = express();
 
+  const allowedOrigins = new Set([
+    config.corsOrigin,
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost:5174',
+    'http://127.0.0.1:5174',
+    ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
+    ...(process.env.VERCEL_PROJECT_PRODUCTION_URL ? [`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`] : []),
+  ]);
+
   app.use(helmet({ contentSecurityPolicy: false }));
-  app.use(cors({ origin: config.corsOrigin === '*' ? true : [config.corsOrigin, 'http://localhost:5173', 'http://127.0.0.1:5173'], credentials: true }));
+  app.use(
+    cors({
+      origin: (origin, cb) => {
+        if (
+          !origin ||
+          config.corsOrigin === '*' ||
+          allowedOrigins.has(origin) ||
+          (Boolean(process.env.VERCEL) && origin.endsWith('.vercel.app'))
+        ) {
+          cb(null, true);
+        } else {
+          cb(null, false);
+        }
+      },
+      credentials: true,
+    }),
+  );
   app.use(express.json({ limit: '5mb' }));
   if (config.nodeEnv !== 'test') {
     app.use(morgan('dev'));
@@ -52,9 +78,9 @@ export function createApp() {
   app.use('/api/reports', authenticate, requireActiveSubscription, reportRoutes);
   app.use('/api/system', authenticate, requireActiveSubscription, systemRoutes);
 
-  // Serve built frontend in production if present
+  // Serve built frontend in non-serverless production if present
   const clientDist = path.resolve(process.cwd(), '../client/dist');
-  if (fs.existsSync(clientDist)) {
+  if (!process.env.VERCEL && fs.existsSync(clientDist)) {
     app.use(express.static(clientDist));
     app.get(/^(?!\/api).*/, (_req, res) => {
       res.sendFile(path.join(clientDist, 'index.html'));
@@ -65,9 +91,24 @@ export function createApp() {
   return app;
 }
 
+let readyPromise: Promise<void> | null = null;
+
+export function ensureServerReady(): Promise<void> {
+  if (!readyPromise) {
+    readyPromise = (async () => {
+      const db = await getDb();
+      await ensurePlatformDefaults(db);
+    })().catch((err) => {
+      readyPromise = null;
+      throw err;
+    });
+  }
+  return readyPromise;
+}
+
 async function start() {
+  await ensureServerReady();
   const db = await getDb();
-  await ensurePlatformDefaults(db);
   const app = createApp();
   const server = app.listen(config.port, () => {
     console.log(`SchoolFlow API running on http://localhost:${config.port} [storage: ${db.providerName}]`);
@@ -83,7 +124,7 @@ async function start() {
   });
 }
 
-if (process.env.NODE_ENV !== 'test') {
+if (process.env.NODE_ENV !== 'test' && !process.env.VERCEL) {
   start().catch((err) => {
     console.error('Failed to start SchoolFlow server:', err);
     process.exit(1);

@@ -1,3 +1,4 @@
+import os from 'node:os';
 import { createWorker } from 'tesseract.js';
 import type { Period, SchoolClass, Section, Subject, WorkingDay } from '@schoolflow/shared';
 
@@ -28,7 +29,9 @@ const DAY_PATTERNS: Array<{ dayOfWeek: number; dayName: string; regex: RegExp }>
 ];
 
 export async function runImageOcr(imageBuffer: Buffer): Promise<{ text: string; confidence: number }> {
-  const worker = await createWorker('eng');
+  const worker = await createWorker('eng', undefined, {
+    cachePath: os.tmpdir(),
+  });
   try {
     const result = await worker.recognize(imageBuffer);
     return {
