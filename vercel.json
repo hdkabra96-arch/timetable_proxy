@@ -5,14 +5,19 @@
   "buildCommand": "npm run build",
   "outputDirectory": "client/dist",
   "functions": {
-    "api/[...route].mjs": {
-      "maxDuration": 30
+    "api/index.mjs": {
+      "maxDuration": 30,
+      "includeFiles": "{shared/dist/**,server/dist/**}"
     }
   },
   "rewrites": [
     {
       "source": "/api",
-      "destination": "/api/health"
+      "destination": "/api/index.mjs?__path=health"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index.mjs?__path=$1"
     },
     {
       "source": "/((?!api(?:/|$)).*)",
